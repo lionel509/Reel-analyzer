@@ -28,7 +28,7 @@ no tracked file is touched.
 | `__pycache__/`, `*.pyc` | importing `reel_analyzer` | KBs |
 | `venv/`, `.venv/`, `env/` | only if someone venvs **in-tree** — the README's install deliberately puts it at `~/.venvs/reel-analyzer` instead | ~50–100 MB if present |
 | `*.egg-info/`, `build/`, `dist/` | a stray `pip install -e .` (build backend here is hatchling) | < 1 MB |
-| `.pytest_cache/`, `.ruff_cache/`, `.mypy_cache/`, `.coverage`, `htmlcov/` | hand-run validators — no test suite is configured yet | KBs |
+| `.pytest_cache/`, `.ruff_cache/`, `.mypy_cache/`, `.coverage`, `htmlcov/` | test runs and hand-run validators | KBs |
 | `/graphify-out/`, `/.graphifyignore` | the code-graph tool run over this tree | MBs |
 | `.env.*` (other than `.env.example`) | a copied env variant (`.env.local`, `.env.production`) | bytes |
 | `.idea/`, `.vscode/`, `*.swp`, `.DS_Store`, `.claude/settings.local.json` | editors / macOS / Claude Code | bytes |
@@ -79,6 +79,12 @@ rm -rf ~/.venvs/reel-analyzer
 
 ```bash
 rm -f ~/.config/reel-analyzer/config.json
+```
+
+**The usage log — token counts and cost of every past call, no text:**
+
+```bash
+rm -f ~/.local/share/reel-analyzer/usage.jsonl
 ```
 
 **yt-dlp's cache — shared with every yt-dlp install on the machine:**

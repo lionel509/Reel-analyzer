@@ -1,10 +1,13 @@
-"""Shared OpenRouter HTTP plumbing: auth headers, timeouts, retry-with-backoff."""
+"""Shared OpenRouter HTTP plumbing: auth headers, timeouts, retry-with-backoff, usage log."""
 
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import random
+import time
+import uuid
 from typing import Any
 
 import httpx
@@ -61,6 +64,39 @@ def _describe_failure(response: httpx.Response) -> str:
     return f"HTTP {response.status_code}"
 
 
+def _log_usage(
+    config: Config, response: httpx.Response, payload: dict[str, Any], asked_model: str | None
+) -> None:
+    """Append this call's numbers to the usage log. Never any prompt, reply, title or path."""
+    usage = payload.get("usage") or {}
+    details = usage.get("prompt_tokens_details") or {}
+    cached = details.get("cached_tokens") or 0
+    written = details.get("cache_write_tokens") or 0
+    # Chat completions say prompt/completion tokens. Transcriptions say input/output tokens,
+    # name no model, and send their id as a header.
+    prompt = usage.get("prompt_tokens") or usage.get("input_tokens") or 0
+    line = {
+        "ts": time.time(),
+        "source": "reel-analyzer",
+        "id": payload.get("id") or response.headers.get("X-Generation-Id") or str(uuid.uuid4()),
+        "model": payload.get("model") or asked_model,
+        "input": max(0, prompt - cached - written),  # the prompt count includes both
+        "output": usage.get("completion_tokens") or usage.get("output_tokens") or 0,
+        "cache_read": cached,
+        "cache_write": written,
+        "duration_ms": round(response.elapsed.total_seconds() * 1000),
+    }
+    if usage.get("cost") is not None:
+        line["cost"] = usage["cost"]
+
+    try:
+        config.usage_log.parent.mkdir(parents=True, exist_ok=True)
+        with config.usage_log.open("a") as file:
+            file.write(json.dumps(line) + "\n")
+    except OSError as exc:
+        log.warning("usage log not written: %s", exc)
+
+
 async def request_json(
     client: httpx.AsyncClient,
     config: Config,
@@ -90,11 +126,14 @@ async def request_json(
         else:
             if response.status_code < 400:
                 try:
-                    return response.json()
+                    payload = response.json()
                 except ValueError as exc:
                     raise OpenRouterError(
                         f"OpenRouter returned a non-JSON response ({response.status_code})"
                     ) from exc
+                sent = kwargs.get("json") or kwargs.get("data") or {}
+                _log_usage(config, response, payload, sent.get("model"))
+                return payload
 
             last_error = _describe_failure(response)
             if response.status_code not in RETRYABLE_STATUS:
