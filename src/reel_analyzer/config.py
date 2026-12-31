@@ -126,6 +126,7 @@ class Config:
 
     referer: str
     app_title: str
+    usage_log: Path
 
     @property
     def uses_frames(self) -> bool:
@@ -186,4 +187,7 @@ def load_config(*, require_key: bool = True) -> Config:
         max_retries=settings.integer("MAX_RETRIES", 4),
         referer=settings.text("OPENROUTER_REFERER", "https://github.com/lionel509/Reel-analyzer"),
         app_title=settings.text("OPENROUTER_TITLE", "reel-analyzer"),
+        usage_log=Path(
+            settings.text("REEL_ANALYZER_USAGE_LOG", "~/.local/share/reel-analyzer/usage.jsonl")
+        ).expanduser(),
     )

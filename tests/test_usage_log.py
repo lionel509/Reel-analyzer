@@ -75,7 +75,7 @@ class UsageLogTest(unittest.IsolatedAsyncioTestCase):
                 "source": "reel-analyzer",
                 "id": "gen-1",
                 "model": "served/vision",
-                "input": 70,
+                "input": 65,
                 "output": 20,
                 "cache_read": 30,
                 "cache_write": 5,

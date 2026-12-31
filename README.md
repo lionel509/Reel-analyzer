@@ -87,6 +87,7 @@ Exits non-zero only if both legs fail.
 | `MAX_RETRIES` | `4` | attempts on 429 / 5xx, with backoff |
 | `INSTAGRAM_COOKIES_FILE` | — | Netscape cookies export, for private or rate-limited reels |
 | `OPENROUTER_REFERER` / `OPENROUTER_TITLE` | — | label the calls in the OpenRouter dashboard |
+| `REEL_ANALYZER_USAGE_LOG` | `~/.local/share/reel-analyzer/usage.jsonl` | each OpenRouter call appends one JSON line here: tokens, cost in dollars, model, time. Never a URL, title or any text, and a call still works if the file can't be written |
 
 ## Host registration
 
